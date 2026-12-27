@@ -310,6 +310,7 @@ export function apply(ctx, config = {}) {
                     action: { type: 'string', required: true },
                     ok: { type: 'boolean', required: true },
                     text: { type: 'string', required: true },
+                    title: { type: 'string' },
                     data: { type: 'json' },
                 },
             },

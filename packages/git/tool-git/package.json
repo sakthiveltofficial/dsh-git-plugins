@@ -67,5 +67,8 @@
     "@deepseek-ai/dsh-user-approval": {
       "optional": true
     }
+  },
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
   }
 }

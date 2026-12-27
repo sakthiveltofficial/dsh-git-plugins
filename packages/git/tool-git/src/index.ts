@@ -391,6 +391,7 @@ export function apply(ctx: Context, config: { confirmDestructive?: boolean } = {
           action: { type: 'string', required: true },
           ok: { type: 'boolean', required: true },
           text: { type: 'string', required: true },
+          title: { type: 'string' },
           data: { type: 'json' },
         },
       },
