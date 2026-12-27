@@ -79,6 +79,11 @@ function shq(arg: string): string {
   return `'${arg.replaceAll("'", "'\\''")}'`
 }
 
+/** Single-quote an argument for PowerShell; embedded quotes are doubled. */
+function pwshq(arg: string): string {
+  return `'${arg.replaceAll("'", "''")}'`
+}
+
 function globToRegExp(pattern: string): RegExp {
   const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&')
     .replace(/\*/g, '.*')
@@ -139,14 +144,19 @@ export class LocalGitService extends GitLocalService {
 
   // ── shell plumbing ─────────────────────────────────────────────────────────
 
-  private git(workdir: string, argv: string[], opts: {
+  private async git(workdir: string, argv: string[], opts: {
     stdin?: string
     signal?: AbortSignal
     timeoutMs?: number
     stdoutMaxBytes?: number
     sandboxPolicy?: SandboxExecutionPolicy
   } = {}): Promise<ShellRunResult> {
-    const command = ['git', '--no-pager', ...argv].map(shq).join(' ')
+    // The shell seam can be a POSIX bash or Windows PowerShell executor. A
+    // POSIX single-quoted command line is not a valid PowerShell invocation,
+    // so use PowerShell's call operator and single-quote doubling there.
+    const command = this.ctx.shell.program?.dialect === 'pwsh'
+      ? ['&', pwshq('git'), '--no-pager', ...argv.map(pwshq)].join(' ')
+      : ['git', '--no-pager', ...argv].map(shq).join(' ')
     const request: ShellExecRequest = {
       command,
       workdir,
@@ -157,7 +167,10 @@ export class LocalGitService extends GitLocalService {
       env: { ...GIT_BASE_ENV },
       sandboxPolicy: opts.sandboxPolicy,
     }
-    return this.ctx.shell.run(this.ctx.shell.resolve(request))
+    // DSH 0.3 removed ShellExecutor.run(); execute() returns a handle whose
+    // result() resolves with the same foreground ShellRunResult.
+    const execution = await this.ctx.shell.execute(this.ctx.shell.resolve(request))
+    return execution.result()
   }
 
   private fatal(result: ShellRunResult, subcmd: string): never {

@@ -58,5 +58,8 @@
     "@deepseek-ai/schemastery": {
       "optional": true
     }
+  },
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
   }
 }

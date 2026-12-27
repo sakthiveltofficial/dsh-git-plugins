@@ -14,6 +14,10 @@ import { GitLocalService, GitError, } from '@dsh-git/core';
 function shq(arg) {
     return `'${arg.replaceAll("'", "'\\''")}'`;
 }
+/** Single-quote an argument for PowerShell; embedded quotes are doubled. */
+function pwshq(arg) {
+    return `'${arg.replaceAll("'", "''")}'`;
+}
 function globToRegExp(pattern) {
     const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&')
         .replace(/\*/g, '.*')
@@ -71,8 +75,13 @@ export class LocalGitService extends GitLocalService {
         };
     }
     // ── shell plumbing ─────────────────────────────────────────────────────────
-    git(workdir, argv, opts = {}) {
-        const command = ['git', '--no-pager', ...argv].map(shq).join(' ');
+    async git(workdir, argv, opts = {}) {
+        // The shell seam can be a POSIX bash or Windows PowerShell executor. A
+        // POSIX single-quoted command line is not a valid PowerShell invocation,
+        // so use PowerShell's call operator and single-quote doubling there.
+        const command = this.ctx.shell.program?.dialect === 'pwsh'
+            ? ['&', pwshq('git'), '--no-pager', ...argv.map(pwshq)].join(' ')
+            : ['git', '--no-pager', ...argv].map(shq).join(' ');
         const request = {
             command,
             workdir,
@@ -83,7 +92,10 @@ export class LocalGitService extends GitLocalService {
             env: { ...GIT_BASE_ENV },
             sandboxPolicy: opts.sandboxPolicy,
         };
-        return this.ctx.shell.run(this.ctx.shell.resolve(request));
+        // DSH 0.3 removed ShellExecutor.run(); execute() returns a handle whose
+        // result() resolves with the same foreground ShellRunResult.
+        const execution = await this.ctx.shell.execute(this.ctx.shell.resolve(request));
+        return execution.result();
     }
     fatal(result, subcmd) {
         if (result.aborted)

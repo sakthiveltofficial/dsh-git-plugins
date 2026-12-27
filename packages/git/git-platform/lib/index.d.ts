@@ -6,7 +6,7 @@
  * URL detection (`matchesRemote`), or by the configured `defaultProvider`.
  *
  * Cross-cutting concerns live here so adapters stay thin:
- * - rate-limit / transient retry with exponential backoff (`ctx.timer`);
+ * - rate-limit / transient retry with exponential backoff (`ctx.std.timer`);
  * - a bounded TTL read cache (list/get operations only — writes never cached).
  */
 import z from '@deepseek-ai/schemastery';

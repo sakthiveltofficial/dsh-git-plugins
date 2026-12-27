@@ -31,5 +31,8 @@
     "@dsh-git/platform": "^0.1.2",
     "@dsh-git/tool-git": "^0.1.2",
     "@dsh-git/tool-git-memory": "^0.1.2"
+  },
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
   }
 }
